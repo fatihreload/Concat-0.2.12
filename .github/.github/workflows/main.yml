@@ -1,0 +1,140 @@
+name: Build Android APK
+
+# Builds Concat for Android (arm64) with cargo-apk and uploads the APK.
+# Run it from the Actions tab ("Run workflow") or by pushing to main.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # ggml compiles to the portable baseline (NEON on ARM), not the runner's CPU.
+  GGML_NATIVE: "OFF"
+  TARGET: aarch64-linux-android
+
+jobs:
+  android:
+    name: Android arm64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Uploads via the browser or from Windows drop the executable bit.
+      - name: Make the scripts executable
+        run: chmod +x src/scripts/*.sh scripts/ci/*.sh scripts/ci/*.py
+
+      - name: Read the version
+        id: version
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' src/Cargo.toml | head -1)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Building Concat $version for $TARGET"
+
+      - name: The pinned toolchain
+        id: toolchain
+        run: echo "channel=$(sed -n 's/^channel = "\(.*\)"/\1/p' src/rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
+
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master (v1)
+        with:
+          toolchain: ${{ steps.toolchain.outputs.channel }}
+          targets: ${{ env.TARGET }}
+
+      - uses: taiki-e/cache-cargo-install-action@9ee83daaa7b96a6fab930949ecf1122bba04a389 # v3.0.8
+        with:
+          tool: cargo-apk
+
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y cmake libclang-dev
+
+      # FFmpeg is built from source (slow), so it is cached between runs.
+      - name: FFmpeg for Android (cached)
+        id: ffmpeg
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: src/vendor/ffmpeg/${{ env.TARGET }}
+          key: ffmpeg-${{ env.TARGET }}-${{ hashFiles('src/scripts/ffmpeg-mobile.sh') }}
+      - name: FFmpeg for Android
+        if: steps.ffmpeg.outputs.cache-hit != 'true'
+        run: src/scripts/ffmpeg-mobile.sh ${{ env.TARGET }}
+      - name: FFmpeg for Android (save cache)
+        if: steps.ffmpeg.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: src/vendor/ffmpeg/${{ env.TARGET }}
+          key: ${{ steps.ffmpeg.outputs.cache-primary-key }}
+
+      - name: Android libraries
+        run: src/scripts/android-libs.sh ${{ env.TARGET }}
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src
+          key: ${{ env.TARGET }}
+
+      # cargo-apk signs the release APK as it builds, so it gets a key made
+      # for this run. It installs on a phone like any sideloaded app.
+      - name: A key for the run
+        run: |
+          set -euo pipefail
+          keystore=$RUNNER_TEMP/run.keystore
+          keytool -genkeypair -v -keystore "$keystore" -storepass concat -keypass concat \
+            -alias concat -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Concat, O=Concat" >/dev/null 2>&1
+          echo "CARGO_APK_RELEASE_KEYSTORE=$keystore" >> "$GITHUB_ENV"
+          echo "CARGO_APK_RELEASE_KEYSTORE_PASSWORD=concat" >> "$GITHUB_ENV"
+
+      # Linking the engine uses a lot of memory; swap keeps the runner alive.
+      - name: Room for the build's peak memory
+        run: |
+          set -euo pipefail
+          avail_kb() { df --output=avail -k "$1" | tail -1; }
+          dir=/
+          if [ -d /mnt ] && [ "$(avail_kb /mnt)" -gt $((24 * 1024 * 1024)) ]; then dir=/mnt; fi
+          sudo fallocate -l 12G "$dir/build.swap"
+          sudo chmod 600 "$dir/build.swap"
+          sudo mkswap "$dir/build.swap" >/dev/null
+          sudo swapon "$dir/build.swap"
+          free -h
+
+      - name: Build the APK
+        working-directory: src
+        run: |
+          set -o pipefail
+          eval "$(scripts/mobile-env.sh ${{ env.TARGET }})"
+          cargo apk build --release -p concat-android --target ${{ env.TARGET }} 2>&1 | tee build.log
+          ls -l target/release/apk/Concat.apk
+
+      - name: Every library is aligned for 16 KB pages
+        run: python3 scripts/ci/check-16k-pages.py src/target/release/apk/Concat.apk
+
+      - name: Build log to the summary (failure only)
+        if: failure()
+        run: |
+          python3 scripts/ci/annotate.py src/build.log || true
+          if [ -f src/build.log ]; then
+            {
+              echo "### Build failed: Android arm64"
+              echo '```'
+              tail -n 150 src/build.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Stage
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir stage
+          cp src/target/release/apk/Concat.apk "stage/Concat-$VERSION-android-arm64.apk"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Concat-android-arm64
+          path: stage/*
+          if-no-files-found: error
