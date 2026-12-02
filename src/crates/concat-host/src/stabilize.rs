@@ -235,7 +235,7 @@ impl Stabilizers {
 /// The size the analysis decodes `request`'s media at: its longest side
 /// [`ANALYSIS_SIDE`], or its own when smaller, even on both sides. The
 /// file is opened to ask when the document does not know.
-fn analysis_size(request: &StabilizeRequest) -> Result<(u32, u32), String> {
+pub(crate) fn analysis_size(request: &StabilizeRequest) -> Result<(u32, u32), String> {
     let (width, height) = match request.media_size.filter(|(w, h)| *w > 0 && *h > 0) {
         Some(size) => size,
         None => {
