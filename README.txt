@@ -14,3 +14,14 @@ Changes:
 Apply by replacing the two files at the matching paths in the source tree.
 This is a focused source patch, not a compiled APK. Rebuild the Android app
 with the repository's existing build workflow to test it on-device.
+
+
+Additional change - Effect parameter controls:
+- Effect parameters that use the rail now show a live percentage/value readout.
+- The numeric text-entry field is removed from rail mode.
+- The slider uses the full row width and is adjusted by dragging left/right.
+- Other inspector parameters that are not in rail mode keep their existing number fields.
+
+Additional files changed:
+- src/crates/concat/ui/inspector/controls.slint
+- .github/src/crates/concat/ui/inspector/controls.slint (mirrored copy)
