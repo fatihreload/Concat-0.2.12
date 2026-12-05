@@ -370,7 +370,14 @@ fn foreground(c: vec3<f32>, alpha: f32, screen: vec3<f32>, p: i32) -> vec3<f32> 
     let unmixed = min(left / max(alpha, 1e-3), vec3<f32>(most));
     let front = mix(c, unmixed, smoothstep(0.0, 0.25, alpha));
     let t = turned(front, p);
-    let held = vec3<f32>(mix(t.x, min(t.x, limit(t)), clamp(params.spill / 100.0, 0.0, 1.0)), t.y, t.z);
+    // Spill belongs to the translucent edge, not to the opaque subject.
+    // Applying it at full strength to every pixel also removes the key
+    // channel from a subject that happens to share the screen's dominant
+    // hue; with full spill/restore that can turn the subject unnaturally
+    // dark or nearly black. Fade the correction out with the matte so a
+    // fully kept pixel retains its original colour.
+    let spill_amount = clamp(params.spill / 100.0, 0.0, 1.0) * (1.0 - clamp(alpha, 0.0, 1.0));
+    let held = vec3<f32>(mix(t.x, min(t.x, limit(t)), spill_amount), t.y, t.z);
     let cleaned = unturned(held, p);
     let lost = luma(front) - luma(cleaned);
     return cleaned + vec3<f32>(lost * clamp(params.restore / 100.0, 0.0, 1.0));
