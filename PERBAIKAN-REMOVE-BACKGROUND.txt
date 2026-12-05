@@ -1,0 +1,12 @@
+Concat 0.2.12 - Perbaikan Remove Background
+
+Perubahan yang diterapkan:
+1. Remove Background dipindahkan menjadi halaman/lembar tersendiri dari toolbar utama klip di tampilan ponsel, bukan lagi berada di dalam halaman Edit.
+2. Halaman khusus tersebut menampilkan kontrol Remove Background beserta opsi Auto Removal, Custom Removal, dan Chroma Key tanpa mencampur bagian Transform/Blend/Stabilize.
+3. Kontrol persentase/ukuran pada bagian Remove Background menggunakan rail slider sentuh yang lebih mudah digeser.
+4. Mempertahankan perbaikan Chroma Key pada shader: koreksi spill dikurangi pada bagian objek yang sepenuhnya opak agar warna objek tidak ikut menjadi gelap/hitam.
+
+Catatan pengujian:
+- Arsip sumber dibuat dari Concat 0.2.12.
+- Pemeriksaan kompilasi Cargo tidak dapat dijalankan di lingkungan ini karena Rust/Cargo tidak tersedia.
+- Masalah ketepatan koordinat sapuan Custom Removal pada perangkat Android belum dapat dinyatakan selesai/terverifikasi. Kode pemetaan koordinat asli masih dipertahankan; mohon uji pada perangkat dan kirim hasil bila sapuan masih bergeser agar koreksi berikutnya dapat dibuat berdasarkan perilaku aktual.
