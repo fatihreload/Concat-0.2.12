@@ -11,7 +11,7 @@ import { NumberField } from "../primitives/number-field.slint";
 import { Select } from "../primitives/select.slint";
 import { Pane, PaneHeader } from "pane.slint";
 import { PaneKind, PaneSwitcher } from "pane-switcher.slint";
-import { ClipKind, StageGuideData, StageItemData } from "../timeline/model.slint";
+import { ClipField, ClipKind, Keyframes, StageGuideData, StageItemData } from "../timeline/model.slint";
 import { ContextMenu, MenuMetrics, MenuRow } from "../primitives/context-menu.slint";
 
 // The programme monitor: a header that says what the output is, a stage on a
@@ -1299,6 +1299,17 @@ export component PreviewPane inherits Rectangle {
                         icon-size: 16px;
                         accent: true;
                         clicked => { root.play-toggled(); }
+                    }
+
+                    // A quick key at the current frame, kept beside Play so
+                    // animation can be authored without opening the inspector.
+                    // Scale is the default animated property; the full set of
+                    // keyable properties remains available in the Keyframes pane.
+                    IconButton {
+                        glyph: Glyph.keyframe;
+                        label: I18n.t("keyframesPane.addRemoveKeyPlayhead");
+                        enabled: Keyframes.available;
+                        clicked => { Keyframes.toggle(ClipField.scale); }
                     }
 
                     IconButton {

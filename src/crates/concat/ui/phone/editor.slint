@@ -1093,6 +1093,16 @@ export component PhoneEditor inherits Rectangle {
                 current: root.sheet == "clip-video";
                 clicked => { root.show("clip-video", true); }
             }
+            // A quick action in the main clip toolbar, so background
+            // removal is reachable without opening the Edit sheet.
+            if root.is-picture: ToolItem {
+                glyph: Glyph.sparkle;
+                label: I18n.t("clipInspector.removeBackground");
+                current: Editor.selected-clip.cutout != 0;
+                clicked => {
+                    Editor.cutout-mode(Editor.selected-clip.cutout == 0 ? 1 : 0);
+                }
+            }
             // The clip's own Canvas: Fit and Fill, and its background.
             if root.is-picture: ToolItem {
                 glyph: Glyph.frame;
