@@ -257,6 +257,44 @@ fn reach(uv: vec2<f32>, s: vec3<f32>, p: i32) -> f32 {
     return mix(whole, max(local, 1e-4), near);
 }
 
+/// Whether the key is a picked colour that no green or blue screen is: a
+/// pink wall, a skin tone, a yellow backdrop. The colour-difference key above
+/// is made for a screen lit in one channel over the other two, and keyed to
+/// a colour whose own channel is red it takes out everything of that hue
+/// however bright - a face against a pink wall, the same hue a little darker,
+/// goes with the wall, and a picture keyed to its background comes out black.
+/// Such a colour is keyed by how far a pixel is from it instead.
+fn distance_keyed(s: vec4<f32>) -> bool {
+    return picked() && keyable(s) && dominant(s.rgb) == 0;
+}
+
+/// A colour as the display shows it: its luma, then its two colour
+/// differences. A wall and a face share their hue and differ in their light,
+/// and this is the space where the two can be told apart.
+fn luma_chroma(rgb: vec3<f32>) -> vec3<f32> {
+    let d = to_display(clamp(rgb, vec3<f32>(0.0), vec3<f32>(1.0)));
+    let y = dot(d, vec3<f32>(0.299, 0.587, 0.114));
+    return vec3<f32>(y, (d.b - y) * 0.564, (d.r - y) * 0.713);
+}
+
+/// The matte of a colour key, 0 where the pixel is the key colour and 1
+/// where it is far from it, before the clip levels. How far is measured in
+/// hue and in light apart: the hue within a tenth of a colour-difference
+/// unit, the light a little darker (more with `shadows`, which is how much
+/// darker a shadowed patch of the backdrop may be) or a good deal brighter,
+/// so a patch of wall in shade goes and a face, darker than the wall by more
+/// than that, stays. `strength` widens or narrows all three.
+fn distance_matte(c: vec3<f32>, s: vec3<f32>) -> f32 {
+    let k = max(params.strength / 100.0, 0.05);
+    let a = luma_chroma(c);
+    let b = luma_chroma(s);
+    let hue = length(a.yz - b.yz) / (0.10 * k);
+    let darker = (0.04 + 0.08 * params.shadows / 50.0) * k;
+    let brighter = 0.25 * k;
+    let light = select((a.x - b.x) / brighter, (b.x - a.x) / darker, a.x < b.x);
+    return clamp(length(vec2<f32>(hue, light)), 0.0, 1.0);
+}
+
 /// The matte, levelled: 0 the screen, 1 the subject. Read off the picture
 /// with its colour smoothed by a five-by-five binomial (sigma one pixel) in
 /// nine fetches, each between pixels; the excess is the same whatever grey
@@ -282,7 +320,8 @@ fn matte(uv: vec2<f32>) -> vec4<f32> {
         + sample_premultiplied(uv + vec2<f32>(-pitch.x, pitch.y))
         + sample_premultiplied(uv + vec2<f32>(pitch.x, -pitch.y))) * 25.0;
     let smooth_colour = sum.rgb / max(sum.a, 1e-6);
-    let raw = 1.0 - params.strength / 100.0 * excess(smooth_colour, p) / reach(uv, s.rgb, p);
+    let raw_difference = 1.0 - params.strength / 100.0 * excess(smooth_colour, p) / reach(uv, s.rgb, p);
+    let raw = select(raw_difference, distance_matte(smooth_colour, s.rgb), distance_keyed(s));
     let black = params.clip_black / 100.0;
     let white = max(params.clip_white / 100.0, black + 0.01);
     let level = clamp((raw - black) / (white - black), 0.0, 1.0);
@@ -401,7 +440,10 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
         // The screen as it is about this pixel: the key colour, as bright
         // as the screen there is.
         let here = s.rgb * (reach(uv, s.rgb, p) / max(excess(s.rgb, p), 1e-4));
-        rgb = foreground(c.rgb, alpha, here, p);
+        // A colour key keeps the pixel's own colour: taking the key colour
+        // off a pixel that is half-keyed, a face a little like the wall,
+        // would darken it to black. Nothing is unmixed and no spill cleaned.
+        rgb = select(foreground(c.rgb, alpha, here, p), c.rgb, distance_keyed(s));
     }
     let a = alpha * c.a;
     if (view == 1) {
