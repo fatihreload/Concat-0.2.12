@@ -7,7 +7,7 @@ import { Fmt } from "../util.slint";
 import { Glyph, Icon } from "../icons.slint";
 import { Editor } from "../editor.slint";
 import { Lanes } from "../timeline/lanes.slint";
-import { ClipField, ClipKind, SelectedClipData } from "../timeline/model.slint";
+import { ClipField, ClipKind, Keyframes, SelectedClipData } from "../timeline/model.slint";
 import { Param, ParamFormat, SwitchRow } from "../inspector/controls.slint";
 import { PreviewPane } from "../workspace/preview-pane.slint";
 import { ContextMenu } from "../primitives/context-menu.slint";
@@ -658,7 +658,8 @@ export component PhoneEditor inherits Rectangle {
 
         HorizontalLayout {
             padding-left: 16px;
-            padding-right: 4px;
+            // Reserve the far-right corner for the one-touch transform keyframe button.
+            padding-right: 48px;
             spacing: 0px;
 
             // The playhead to the frame, since the buttons step by one,
@@ -751,6 +752,31 @@ export component PhoneEditor inherits Rectangle {
             glyph: Glyph.step-forward;
             label: I18n.t("previewPane.nextFrame");
             clicked => { Editor.step-frames(1); }
+        }
+
+        // One-touch transform keyframe: the four properties that make a
+        // layer follow a move or a zoom. It lives in the transport's far
+        // right corner, reachable without opening the inspector. Each
+        // property is toggled independently so an existing key is not
+        // duplicated when only some transform channels are already keyed.
+        RoundButton {
+            x: parent.width - self.width - 6px;
+            y: (parent.height - self.height) / 2;
+            size: 36px;
+            icon-size: 17px;
+            glyph: Glyph.keyframe;
+            label: "Add transform keyframe";
+            enabled: (root.is-picture || root.is-text || root.is-shape) && Keyframes.available;
+            accent: Keyframes.row(ClipField.offset-x).here
+                || Keyframes.row(ClipField.offset-y).here
+                || Keyframes.row(ClipField.scale).here
+                || Keyframes.row(ClipField.rotation).here;
+            clicked => {
+                Keyframes.toggle(ClipField.offset-x);
+                Keyframes.toggle(ClipField.offset-y);
+                Keyframes.toggle(ClipField.scale);
+                Keyframes.toggle(ClipField.rotation);
+            }
         }
     }
 

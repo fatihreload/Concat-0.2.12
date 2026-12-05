@@ -450,23 +450,10 @@ export component Param inherits VerticalLayout {
 
         Rectangle { horizontal-stretch: 1; }
 
-        // A rail-based effect control is adjusted by touch, not by typing.
-        // Keep a compact live readout beside its label so the value remains
-        // visible while the user drags the slider left or right.
-        if root.rail: Text {
-            text: root.unit != ""
-                ? "\{Fmt.round-to(root.value * root.unit-scale, InspectorFmt.precision-of(root.step * root.unit-scale))}\{root.unit}"
-                : InspectorFmt.format(root.fmt, root.value);
-            color: Theme.fg;
-            font-family: Theme.font-technical;
-            font-size: Theme.fs;
-            vertical-alignment: center;
-        }
-
         // The readout says what the field cannot: a unit, a word for zero.
         // A plain number is already in the field beside it, and saying it
         // twice read as two values ("4  4").
-        if !root.rail && root.unit == "" && root.fmt != ParamFormat.plain: Text {
+        if root.unit == "" && root.fmt != ParamFormat.plain: Text {
             text: InspectorFmt.format(root.fmt, root.value);
             color: Theme.fg;
             font-family: Theme.font-technical;
@@ -514,9 +501,7 @@ export component Param inherits VerticalLayout {
     }
 
     if root.rail: HorizontalLayout {
-        // Full-width touch rail: drag left/right to change the effect value.
-        // The numeric entry is intentionally omitted for this mode.
-        spacing: 0px;
+        spacing: 8px;
 
         Rail {
             horizontal-stretch: 1;
@@ -526,6 +511,26 @@ export component Param inherits VerticalLayout {
             step: root.step;
             default-value: root.default-value;
             enabled: root.enabled;
+            changed(v) => { root.changed(v); }
+        }
+
+        NumberField {
+            width: root.unit == "" ? 64px : 84px;
+            value <=> root.value;
+            minimum: root.minimum;
+            maximum: root.maximum;
+            step: root.step;
+            // The model's precision, as above.
+            precision: InspectorFmt.precision-of(root.step);
+            enabled: root.enabled;
+            unit: root.unit;
+            format(v) => {
+                return Fmt.round-to(v * root.unit-scale,
+                    InspectorFmt.precision-of(root.step * root.unit-scale));
+            }
+            parse(t) => {
+                return t.is-float() ? t.to-float() / root.unit-scale : root.value;
+            }
             changed(v) => { root.changed(v); }
         }
     }

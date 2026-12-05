@@ -1,0 +1,17 @@
+Concat 0.2.12 - Keyframe Right-Corner Patch
+
+This is the complete original project source with the phone editor UI file updated.
+
+Updated files:
+- src/crates/concat/ui/phone/editor.slint
+- .github/src/crates/concat/ui/phone/editor.slint
+
+The dedicated keyframe diamond button is placed at the far-right corner of the
+phone transport row. Tapping it toggles transform keyframes for X, Y, scale,
+and rotation at the current playhead for supported selected clips.
+
+Object Motion Tracking is NOT implemented in this patch. The repository's
+camera-motion/stabilization tracking primitives are not equivalent to object
+tracking. Object tracking requires a separate workflow and tracking engine.
+
+Build validation has not been run in this environment.
