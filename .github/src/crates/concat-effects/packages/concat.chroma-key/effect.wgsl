@@ -126,6 +126,17 @@ fn cells(uv: vec2<f32>) -> vec4<f32> {
 const LOOK_ACROSS: i32 = 32;
 const LOOK_DOWN: i32 = 18;
 
+/// How many cells deep, from each edge of the picture, the screen is looked
+/// for. A screen backs the subject, so it reaches the frame's edge; a dark
+/// blue scarf or a green shirt in the middle of the picture does not, and
+/// must not be taken for it - keyed out as the screen, the subject itself
+/// goes see-through, which on the stage reads as black.
+const LOOK_RING: i32 = 2;
+
+/// The share of the cells seen in that ring that must be of the screen's
+/// kind for there to be a screen at all.
+const LOOK_SHARE: f32 = 0.2;
+
 /// Whether a cell's colour is strongly of the screen's kind: green, or
 /// blue, standing above the other two by two fifths of itself.
 fn screenish(c: vec4<f32>, green: bool) -> bool {
@@ -164,7 +175,9 @@ fn backing(uv: vec2<f32>) -> vec4<f32> {
     for (var j = 0; j < LOOK_DOWN; j++) {
         for (var i = 0; i < LOOK_ACROSS; i++) {
             let c = cells_at((vec2<f32>(f32(i), f32(j)) + 0.5) / grid);
-            if (c.a >= 0.5) {
+            let ring = i < LOOK_RING || i >= LOOK_ACROSS - LOOK_RING
+                || j < LOOK_RING || j >= LOOK_DOWN - LOOK_RING;
+            if (c.a >= 0.5 && ring) {
                 seen += 1.0;
                 if (screenish(c, true)) {
                     greens += vec4<f32>(c.rgb, 1.0);
@@ -177,7 +190,7 @@ fn backing(uv: vec2<f32>) -> vec4<f32> {
     }
     let green = greens.w >= blues.w;
     let found = select(blues, greens, green);
-    if (found.w < max(2.0, 0.02 * seen)) {
+    if (found.w < max(2.0, LOOK_SHARE * seen)) {
         return vec4<f32>(0.0);
     }
     let first = shares(found.rgb / found.w);

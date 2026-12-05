@@ -484,6 +484,7 @@ component MaskItem inherits Rectangle {
         height: root.height;
         viewbox-width: 1000;
         viewbox-height: 1000;
+        fit: fill;
         commands: root.item.mask-path;
         stroke: Theme.stage;
         stroke-width: 3px;
@@ -495,6 +496,7 @@ component MaskItem inherits Rectangle {
         height: root.height;
         viewbox-width: 1000;
         viewbox-height: 1000;
+        fit: fill;
         commands: root.item.mask-path;
         stroke: #ffffff;
         stroke-width: 1.25px;
@@ -695,6 +697,7 @@ component StageOverlay inherits Rectangle {
         height: root.height;
         viewbox-width: 1000;
         viewbox-height: 1000;
+        fit: fill;
         commands: root.stroke-path;
         stroke: root.stroke-erase ? #ff5a5a99 : Theme.accent.with-alpha(0.6);
         stroke-width: Math.max(2px, root.stroke-width * root.width);
