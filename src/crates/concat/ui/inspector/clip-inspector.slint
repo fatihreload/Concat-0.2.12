@@ -3190,6 +3190,9 @@ export component AdjustPanel inherits VerticalLayout {
                     changed data => { knob.value = self.data.value; }
 
                     knob := Param {
+                        // Adjust values use a full-width horizontal touch slider.
+                        // The value readout stays visible; numeric typing is removed.
+                        rail: true;
                         unit: p.unit;
                         label: p.label;
                         value: p.value;
