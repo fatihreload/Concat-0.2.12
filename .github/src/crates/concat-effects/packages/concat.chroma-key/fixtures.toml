@@ -145,3 +145,21 @@ name = "every knob at its most: a white key, the status view, a grey stays white
 at = "max"
 input = [0.18, 0.18, 0.18, 1]
 expect = [1, 1, 1, 1]
+
+[[probe]]
+name = "keyed to a pink wall, the wall goes, its colour left as it was"
+params = { color = 4056925951 }
+input = [0.873262, 0.606223, 0.544879, 1]
+expect = [0.873262, 0.606223, 0.544879, 0]
+
+[[probe]]
+name = "keyed to a pink wall, a face of the same hue but darker stays whole"
+params = { color = 4056925951 }
+input = [0.544879, 0.351775, 0.302761, 1]
+expect = [0.544879, 0.351775, 0.302761, 1]
+
+[[probe]]
+name = "keyed to a pink wall, a dark blue scarf stays whole"
+params = { color = 4056925951 }
+input = [0.001504, 0.01556, 0.098301, 1]
+expect = [0.001504, 0.01556, 0.098301, 1]

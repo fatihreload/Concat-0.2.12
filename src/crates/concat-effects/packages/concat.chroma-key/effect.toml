@@ -8,7 +8,7 @@ category = "Cutout"
 order = 58
 version = 2
 intensity = "strength"
-description = "Keys out a green or blue screen - found by itself, or the colour picked off the picture - even where it is unevenly lit, cleaning its colour off the edges and the spill off the subject. For a black background, use Remove Black."
+description = "Keys out a green or blue screen - found by itself, or the colour picked off the picture - even where it is unevenly lit, cleaning its colour off the edges and the spill off the subject. A picked colour that is not a green or blue screen, a pink wall for one, is keyed by how far each pixel is from it in hue and in light, so a face against that wall stays. For a black background, use Remove Black."
 
 # The screen's colour, as picked. Left at its default, which is no colour at
 # all (an alpha of zero), the key finds the screen in the picture itself: the
