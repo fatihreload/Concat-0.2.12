@@ -659,7 +659,12 @@ component Clip inherits Rectangle {
                 // selects, a swipe scrolls, and only a hold picks the clip
                 // up to move. An edge of the selected clip
                 // still trims straight away: it was aimed at.
-                if (root.finger && !(self.on-edge && root.item.selected)) {
+                // A finger deliberately placed on either edge is a trim,
+                // even on the first tap. Selection is resolved by `pressed`
+                // before the resize gesture starts, so requiring the clip to
+                // have been selected in a separate tap made edge trimming
+                // needlessly difficult on phones.
+                if (root.finger && !self.on-edge) {
                     self.held = true;
                     self.lifted = false;
                     root.finger-pressed(self.origin-x, self.origin-y, event.touch-finger-id);
@@ -1803,7 +1808,10 @@ export component Lanes inherits Rectangle {
             px-per-second: root.px-per-second;
             viewport-width: parent.width;
             tool: root.tool;
-            edge-grab: root.edge-grab;
+            // Fingers need a larger target than a mouse pointer. Keep the
+            // resize handles generous on touch screens without changing the
+            // desktop hit area.
+            edge-grab: root.finger ? 20px : root.edge-grab;
             finger: root.finger;
             // Read back through the lane the clip sits on rather than carried
             // on the clip: locking is a property of the lane, and copying it
